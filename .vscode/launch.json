@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ARCHIVO ATHLETIC \u2014 Studio Editor Visual (Batch IA -50% + Calzado)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/archivo_editor_visual.py",
+      "console": "integratedTerminal"
+    }
+  ]
+}

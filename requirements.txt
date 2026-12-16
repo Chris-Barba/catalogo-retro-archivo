@@ -1,0 +1,6 @@
+google-genai>=1.52.0
+pillow
+rembg
+onnxruntime
+opencv-python-headless
+numpy
