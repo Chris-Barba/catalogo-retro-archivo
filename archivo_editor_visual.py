@@ -25,6 +25,7 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 BASE_DIR = Path(__file__).resolve().parent
 BATCH_AI_SCRIPT = BASE_DIR / "archivo_batch_ai_editor.py"
 LOCAL_SCRIPT = BASE_DIR / "archivo_local_mass_editor.py"
+CLEAN_SCRIPT = BASE_DIR / "limpiar_metadatos.py"
 DEFAULT_TEMPLATE = BASE_DIR / "plantilla_maestra.png"
 DEFAULT_STATE = BASE_DIR / "batch_state.json"
 
@@ -193,6 +194,25 @@ class ArchivoVisualApp(tk.Tk):
             padx=14,
         )
         self.collect_btn.pack(side="right")
+
+        clean_bar = tk.Frame(self, bg=BG_OBSIDIAN)
+        clean_bar.pack(fill="x", padx=24, pady=(0, 8))
+        self.clean_btn = tk.Button(
+            clean_bar,
+            text="LIMPIAR METADATOS (EXIF / XMP / C2PA) DE UN .ZIP  ·  0 CRÉDITOS",
+            command=self._clean_existing_zip,
+            bg=BG_SURFACE,
+            fg=ACCENT_GOLD,
+            activebackground=BORDER_DARK,
+            activeforeground=FG_IVORY,
+            font=("Segoe UI", 9, "bold"),
+            relief="flat",
+            highlightbackground=BORDER_DARK,
+            highlightthickness=1,
+            cursor="hand2",
+            pady=7,
+        )
+        self.clean_btn.pack(fill="x")
 
         self.progress = ttk.Progressbar(self, mode="indeterminate")
         self.progress.pack(fill="x", padx=24, pady=(0, 8))
@@ -382,10 +402,40 @@ class ArchivoVisualApp(tk.Tk):
         ]
         self._launch_subprocess(cmd)
 
+    def _clean_existing_zip(self) -> None:
+        if self.running:
+            return
+        src = self.input_var.get().strip()
+        if not src or not Path(src).exists():
+            src = filedialog.askopenfilename(
+                title="Selecciona el .ZIP de fotos ya editadas para limpiar metadatos",
+                filetypes=[("Archivo ZIP", "*.zip")],
+            )
+            if not src:
+                return
+        p = Path(src)
+        dst = filedialog.asksaveasfilename(
+            title="Guardar .ZIP con fotos limpias (sin metadatos EXIF/XMP/C2PA)",
+            initialfile=f"{p.stem}_SIN_METADATOS.zip",
+            defaultextension=".zip",
+            filetypes=[("Archivo ZIP", "*.zip")],
+        )
+        if not dst:
+            return
+        cmd = [
+            sys.executable,
+            str(CLEAN_SCRIPT),
+            "--input", src,
+            "--output", dst,
+            "--format", self.format_var.get(),
+        ]
+        self._launch_subprocess(cmd)
+
     def _launch_subprocess(self, cmd: list[str]) -> None:
         self.running = True
         self.run_btn.config(state="disabled", text="PROCESANDO...")
         self.collect_btn.config(state="disabled")
+        self.clean_btn.config(state="disabled")
         self.progress.start(12)
         safe_cmd = [c if (i == 0 or cmd[i - 1] != "--api-key") else "***API_KEY***" for i, c in enumerate(cmd)]
         self._log("\n> " + " ".join(safe_cmd))
@@ -419,6 +469,7 @@ class ArchivoVisualApp(tk.Tk):
         self.progress.stop()
         self.run_btn.config(state="normal", text="▶  ENVIAR Y PROCESAR LOTE")
         self.collect_btn.config(state="normal")
+        self.clean_btn.config(state="normal")
 
 
 if __name__ == "__main__":

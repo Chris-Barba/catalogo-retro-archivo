@@ -95,18 +95,20 @@ def image_to_compact_jpeg_b64(path: Path, max_side: int = INPUT_MAX_SIDE) -> str
 
 
 def save_output_image(raw_bytes: bytes, dst: Path, fmt: str, quality: int) -> None:
-    """Re-escala localmente a 1080x1350 (4:5) con micro-nitidez 85mm (0 tokens extra)."""
+    """Re-escala localmente a 1080x1350 (4:5) con micro-nitidez 85mm y limpia 100% los metadatos (EXIF/XMP/IPTC/C2PA)."""
     with Image.open(io.BytesIO(raw_bytes)) as im:
         im = ImageOps.exif_transpose(im).convert("RGB")
         fitted = ImageOps.fit(im, TARGET_SIZE, method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
         # Micro-nitidez fotográfica suave para compensar salida 1K -> 1080x1350 sin artefactos
         fitted = fitted.filter(ImageFilter.UnsharpMask(radius=1.1, percent=65, threshold=3))
         fitted = ImageEnhance.Contrast(fitted).enhance(1.02)
+        # Reconstruye la imagen desde píxeles RGB puros para eliminar cualquier cabecera EXIF/XMP/IPTC/C2PA/software
+        clean = Image.frombytes("RGB", fitted.size, fitted.tobytes())
         dst.parent.mkdir(parents=True, exist_ok=True)
         if fmt == "webp":
-            fitted.save(dst, format="WEBP", quality=quality, method=6)
+            clean.save(dst, format="WEBP", quality=quality, method=6, exif=b"")
         else:
-            fitted.save(dst, format="JPEG", quality=quality, optimize=True)
+            clean.save(dst, format="JPEG", quality=quality, optimize=True, subsampling=0, exif=b"")
 
 
 def get_client(api_key: str | None) -> genai.Client:
